@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>TIME.</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #080a11;
+      color: #fff8eb;
+      font: 15px/1.65 system-ui;
+      margin: 0;
+      color-scheme: dark;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      padding: 22px 6vw;
+    }
+    strong {
+      font: bold 26px Georgia;
+      letter-spacing: 3px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #151822;
+      border: 1px solid #343541;
+      border-radius: 22px;
+      padding: 9px 14px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    .on {
+      background: #ffdaa9;
+      color: #241c19;
+    }
+    main {
+      max-width: 680px;
+      margin: auto;
+      padding: 3vh 20px 122px;
+      text-align: center;
+    }
+    nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #11131df5;
+      border: 1px solid #333644;
+      border-radius: 35px;
+      padding: 6px;
+      white-space: nowrap;
+    }
+    nav button {
+      border: none;
+      background: transparent;
+    }
+    canvas {
+      width: min(90%, 46vh);
+      display: block;
+      margin: auto;
+    }
+    small {
+      color: #edc997;
+      letter-spacing: 0.18em;
+    }
+    h1,
+    h2 {
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+    h1 {
+      font-size: clamp(23px, 4vw, 35px);
+    }
+    output {
+      display: block;
+      font: clamp(38px, 8vw, 64px) Georgia;
+      font-variant-numeric: tabular-nums;
+    }
+    p,
+    label,
+    details {
+      color: #b9bac8;
+    }
+    section {
+      background: #11141e;
+      border-radius: 24px;
+      margin: 20px auto;
+      padding: 22px;
+      text-align: left;
+    }
+    input {
+      width: 100%;
+      margin: 6px auto 14px;
+    }
+    i {
+      display: block;
+      background: linear-gradient(90deg, #a49aff, #ffd3a0);
+      height: 6px;
+      border-radius: 8px;
+      margin: 12px 0 20px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    select {
+      margin: 6px;
+    }
+    b {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 410px) {
+      nav button {
+        padding: 9px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <header><strong>TIME.</strong><button id="lang"></button></header>
+  <main></main>
+  <nav></nav>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      S = localStorage,
+      start = performance.now(),
+      day = 86400;
+    let ja = S.language
+        ? S.language === "ja"
+        : navigator.language.startsWith("ja"),
+      page = 0,
+      m = 0;
+    const t = (a, b) => (ja ? a : b),
+      fmt = (x, n = 1) =>
+        x.toLocaleString(ja ? "ja" : "en", {
+          maximumFractionDigits: n,
+          minimumFractionDigits: n,
+        });
+    const metrics = [
+      [
+        "地球が太陽のまわりを進んだ距離",
+        "Earth’s journey around the Sun",
+        29.78,
+        "km",
+      ],
+      ["世界で生まれた赤ちゃん", "Babies born worldwide", 132e6 / 31557600, ""],
+      [
+        "光が真空を旅した距離",
+        "Light travelling through a vacuum",
+        299792.458,
+        "km",
+      ],
+      [
+        "海で蒸発した水",
+        "Water evaporated from oceans",
+        (425000 * 1e9) / 31557600,
+        "m³",
+      ],
+      ["あなたの心拍", "Your heartbeat", 70 / 60, ""],
+      [
+        "月が地球のまわりを進んだ距離",
+        "The Moon’s journey around Earth",
+        1.022,
+        "km",
+      ],
+    ];
+    function render() {
+      document.documentElement.lang = ja ? "ja" : "en";
+      $("#lang").textContent = t("English", "日本語");
+      $("nav").innerHTML = t(
+        ["いま", "対比", "日々", "端末"],
+        ["Now", "Compare", "Daily", "Phone"],
+      )
+        .map(
+          (x, i) =>
+            '<button class="' +
+            (i === page ? "on" : "") +
+            '" onclick="page=' +
+            i +
+            ';render()">' +
+            x +
+            "</button>",
+        )
+        .join("");
+      $("main").innerHTML = [now, compare, daily, phone][page]();
+      if (!page) {
+        orbit();
+        tick();
+      }
+      if (page === 1 || page === 2) {
+        document.querySelectorAll("main input,main select").forEach((e) => {
+          if (S[e.id] != null) e.value = S[e.id];
+          e.oninput = () => {
+            S[e.id] = e.value;
+            update();
+          };
+        });
+        update();
+      }
+    }
+    $("#lang").onclick = () => {
+      ja = !ja;
+      S.language = ja ? "ja" : "en";
+      render();
+    };
+    function now() {
+      return (
+        '<small id="clock"></small><canvas width=720 height=720></canvas><div class=row><button aria-label="Previous" onclick="m=(m+5)%6;render()">←</button><output></output><button aria-label="Next" onclick="m=(m+1)%6;render()">→</button></div><h2>' +
+        metrics[m][ja ? 0 : 1] +
+        "</h2><p>" +
+        t(
+          "この画面を開いてから、あなたと同じ時間に。",
+          "Since you arrived, in the very same seconds.",
+        ) +
+        "</p><details><summary>" +
+        t("推計のもと", "About these estimates") +
+        "</summary>" +
+        t(
+          "平均値によるイメージです。公転速度は地球29.78、月1.022 km/s。出生は年1億3200万人、海洋蒸発は年42.5万 km³、心拍は毎分70回と仮定。光速は299792.458 km/s。",
+          "Illustrative averages. Orbital speeds of 29.78 and 1.022 km/s. Assumes 132 million births and 425,000 km³ of ocean evaporation per year, 70 beats per minute and light at 299,792.458 km/s.",
+        ) +
+        "</details>"
+      );
+    }
+    function tick() {
+      if (page) return;
+      let s = (performance.now() - start) / 1000,
+        a = metrics[m];
+      $("#clock").textContent =
+        t("ここで過ごした時間  ", "TIME TOGETHER  ") + fmt(s) + " s";
+      $("output").textContent =
+        fmt(s * a[2], s * a[2] > 1000 ? 0 : 1) + " " + a[3];
+    }
+    setInterval(tick, 100);
+    function orbit() {
+      const el = $("canvas"),
+        c = el.getContext("2d"),
+        still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      c.translate(360, 360);
+      function draw(time) {
+        if (!el.isConnected) return;
+        c.clearRect(-360, -360, 720, 720);
+        c.globalCompositeOperation = "lighter";
+        let u = time / 5000 + m,
+          g = c.createRadialGradient(0, 0, 80, 0, 0, 350);
+        g.addColorStop(0, "#171324");
+        g.addColorStop(0.65, "#211b32");
+        g.addColorStop(1, "transparent");
+        c.fillStyle = g;
+        c.fillRect(-360, -360, 720, 720);
+        for (let j = 0; j < 92; j++) {
+          c.beginPath();
+          for (let k = 0; k <= 400; k++) {
+            let a = (k * Math.PI) / 200,
+              r =
+                204 +
+                j * 0.92 +
+                35 * Math.sin(3 * a + u + j * 0.043) +
+                13 * Math.cos(5 * a - u + j * 0.067);
+            c.lineTo(r * Math.cos(a), r * Math.sin(a));
+          }
+          c.strokeStyle =
+            j < 45 ? "rgba(115,130,255,.25)" : "rgba(255,170,86,.32)";
+          c.stroke();
+        }
+        for (let j = 0; j < 900; j++) {
+          let a = j * 2.4 + u * 0.12,
+            r = 350 * Math.sqrt((j * 0.618) % 1);
+          c.fillStyle = j % 5 ? "#ffffff55" : "#ffdaac";
+          c.fillRect(r * Math.cos(a), r * Math.sin(a), j % 4, j % 4);
+        }
+        if (!still) setTimeout(() => requestAnimationFrame(draw), 35);
+      }
+      draw(performance.now());
+    }
+    function units() {
+      return (
+        '<select id="unit">' +
+        [1, 60, 600, 3600, day]
+          .map(
+            (s, i) =>
+              "<option value=" +
+              s +
+              (i === 2 ? " selected" : "") +
+              ">" +
+              t(
+                ["1秒", "1分", "10分", "1時間", "1日"],
+                ["1 second", "1 minute", "10 minutes", "1 hour", "1 day"],
+              )[i] +
+              "</option>",
+          )
+          .join("") +
+        "</select>"
+      );
+    }
+    function compare() {
+      return (
+        "<small>01 / 02</small><h1>" +
+        t("同じ時間、違う大きさ", "One moment, two scales") +
+        "</h1>" +
+        units() +
+        '<select id="mode">' +
+        t(
+          ["日数", "年齢（歳）", "思い出・目標の日付"],
+          ["Days", "Age in years", "Memory or goal date"],
+        )
+          .map((x, i) => "<option value=" + i + ">" + x + "</option>")
+          .join("") +
+        '</select><section id="fields"></section><div id="result"></div>'
+      );
+    }
+    function daily() {
+      return (
+        "<h1>" +
+        t("毎日の、小さな楽しみ", "A little joy, every day") +
+        "</h1><section><label>" +
+        t("好きなひととき", "A moment you love") +
+        '<input id="joy" placeholder="' +
+        t("窓辺でお茶を飲む", "Tea by the window") +
+        '"></label><label>' +
+        t("毎日何分？", "Minutes each day") +
+        '<input type=number min=1 max=1440 value=10 id="minutes"></label></section><div id=result></div>'
+      );
+    }
+    function bar(name, v, f) {
+      return (
+        "<div class=row><b>" +
+        name +
+        "</b><span>" +
+        v +
+        '</span></div><i style="width:' +
+        100 * f +
+        '%"></i>'
+      );
+    }
+    function update() {
+      let out = $("#result");
+      if (page === 2) {
+        let n = +$("#minutes").value;
+        out.innerHTML =
+          n > 0 && n <= 1440
+            ? "<h2></h2><output>" +
+              fmt((n * 365) / 60) +
+              " h</output><p>" +
+              t(
+                "365日で、こんなにたくさんの時間に。",
+                "Over 365 days, those moments add up.",
+              ) +
+              "</p>"
+            : "";
+        if (out.firstChild) out.firstChild.textContent = $("#joy").value;
+        return;
+      }
+      let mode = +$("#mode").value,
+        box = $("#fields");
+      if (box.dataset.mode != mode) {
+        box.dataset.mode = mode;
+        box.innerHTML = ["A", "B"]
+          .map(
+            (x) =>
+              "<label>" +
+              x +
+              '<input id="' +
+              x +
+              mode +
+              '" type="' +
+              (mode === 2 ? "date" : "number") +
+              '"></label>',
+          )
+          .join("");
+        box.querySelectorAll("input").forEach((e, i) => {
+          e.value =
+            S[e.id] ?? (mode === 2 ? "" : mode ? [20, 5] : [365, 70])[i];
+          e.oninput = () => {
+            S[e.id] = e.value;
+            update();
+          };
+        });
+      }
+      let vals = Array.from(box.querySelectorAll("input"), (e) =>
+        mode === 2
+          ? Math.abs(new Date(e.value + "T00:00") - Date.now()) / 1000
+          : +e.value * day * (mode ? 365.2425 : 1),
+      );
+      if (!vals.every((x) => x > 0)) {
+        out.textContent = t("2つの期間を選んでください", "Choose two periods");
+        return;
+      }
+      let lo = Math.min(...vals),
+        hi = Math.max(...vals);
+      out.innerHTML =
+        "<output>" +
+        fmt(hi / lo, 2) +
+        "×</output><p>" +
+        t(
+          "短い期間での割合は、長い期間の何倍？",
+          "How much larger is the share in the shorter period?",
+        ) +
+        "</p><section>" +
+        vals
+          .map((x, i) =>
+            bar(
+              "AB"[i],
+              Number(((100 * $("#unit").value) / x).toPrecision(4)) + "%",
+              lo / x,
+            ),
+          )
+          .join("") +
+        "</section>";
+    }
+    let span = 1;
+    function phone() {
+      let title = "<h1>" + t("手のひらの時間", "Time in your hands") + "</h1>";
+      if (!window.Device)
+        return (
+          title +
+          "<p>" +
+          t(
+            "端末の利用履歴は Android 版で確認できます。ブラウザからは読み取れません。",
+            "Open the Android app to see device activity. Browsers cannot read usage history.",
+          ) +
+          "</p>"
+        );
+      let data = JSON.parse(Device.history());
+      if (!data)
+        return (
+          title +
+          "<p>" +
+          t(
+            "利用状況へのアクセスを許可すると、端末内で日別に集計します。",
+            "Allow usage access for on-device daily summaries.",
+          ) +
+          '</p><button onclick="Device.settings()">' +
+          t("設定を開く", "Open settings") +
+          "</button>"
+        );
+      let days = Object.keys(data)
+          .sort()
+          .reverse()
+          .filter(
+            (k) =>
+              !span ||
+              new Date(k + "T00:00") >=
+                new Date().setHours(-24 * (span - 1), 0, 0, 0),
+          ),
+        apps = new Map(),
+        total = 0,
+        wakes = 0,
+        opens = 0;
+      for (let k of days) {
+        let d = data[k];
+        total += d.ms;
+        wakes += d.w;
+        opens += d.o;
+        for (let [name, [ms, n]] of Object.entries(d.apps)) {
+          let a = apps.get(name) || [0, 0];
+          apps.set(name, [a[0] + ms, a[1] + n]);
+        }
+      }
+      let list = [...apps].sort((a, b) => b[1][0] - a[1][0]);
+      return (
+        title +
+        [1, 7, 30, 0]
+          .map(
+            (n) =>
+              '<button class="' +
+              (span === n ? "on" : "") +
+              '" onclick="span=' +
+              n +
+              ';render()">' +
+              (n ? n + t("日", "d") : t("全期間", "All")) +
+              "</button>",
+          )
+          .join(" ") +
+        "<section>" +
+        t("画面点灯時間", "Screen interactive") +
+        "<output>" +
+        fmt(total / 3600000, 2) +
+        " h</output>" +
+        t("点灯", "Wakes") +
+        " " +
+        wakes +
+        " · " +
+        t("ロック解除", "Unlocks") +
+        " " +
+        opens +
+        "<p>" +
+        t(
+          "アプリ別の前面時間と前面に戻った回数",
+          "Foreground time and resumes",
+        ) +
+        "</p>" +
+        list
+          .map(([name, [ms, n]]) =>
+            bar(
+              name.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
+              fmt(ms / 60000) + " min · " + n + "×",
+              ms / Math.max(1, list[0][1][0]),
+            ),
+          )
+          .join("") +
+        "</section><section>" +
+        days
+          .map((k) =>
+            bar(k, fmt(data[k].ms / 3600000, 2) + " h", data[k].ms / 86400000),
+          )
+          .join("") +
+        "</section><p>" +
+        t(
+          "OSに残るイベントからの概算。点灯は持ち上げとは異なります。",
+          "Estimated from retained events. Wakes differ from physical pickups.",
+        ) +
+        '</p><button onclick="Device.settings()">' +
+        t("アクセス設定", "Usage settings") +
+        "</button>"
+      );
+    }
+    window.refresh = () => {
+      if (page === 3) render();
+    };
+    render();
+  </script>
+</html>
