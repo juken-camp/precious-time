@@ -38,7 +38,7 @@ public class Main extends Activity {
         JobScheduler jobs=getSystemService(JobScheduler.class);
         if(Archive.allowed(this)&&jobs.getPendingJob(1)==null)
             jobs.schedule(new JobInfo.Builder(1,new ComponentName(this,Archive.class))
-                .setPeriodic(21600000L).build());
+                .setPersisted(true).setPeriodic(21600000L).build());
         new Thread(()->{
             Archive.collect(this);
             runOnUiThread(()->view.evaluateJavascript("window.refresh && refresh()",null));

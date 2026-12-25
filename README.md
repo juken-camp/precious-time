@@ -4,4 +4,4 @@
 
 Android 10+ • JDK 17 • Gradle 8.9 • Android SDK 35. Run gradle assembleDebug, then install the debug APK and grant Usage Access from Phone.
 
-UsageEvents are queried for up to 30 days on first grant, limited by device retention (typically days). Daily summaries stay in private preferences until app data is cleared. JobScheduler requests collection every six hours. Reopen after reboot or force stop. Missing events, split screen and time changes can distort estimates. Wakes and unlocks are separate from physical pickups. No internet permission. Web builds have no OS usage access.
+UsageEvents are queried for up to 30 days on first grant, limited by device retention (typically days). Daily summaries stay in private preferences until app data is cleared. JobScheduler requests collection every six hours. Job requests persist across reboots. Reopen after force stop. Missing events, split screen and time changes can distort estimates. Wakes and unlocks are separate from physical pickups. No internet permission. Web builds have no OS usage access.
