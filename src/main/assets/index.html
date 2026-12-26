@@ -131,6 +131,156 @@
         font-size: 13px;
       }
     }
+
+    header {
+      padding: 14px 6vw;
+    }
+    main {
+      padding: 1vh 16px 125px;
+      max-width: 530px;
+    }
+    h1,
+    h2 {
+      margin: 12px auto;
+      font-size: clamp(20px, 5vw, 26px);
+    }
+    summary {
+      cursor: pointer;
+      padding: 12px;
+    }
+    details {
+      margin-top: 12px;
+    }
+    .sky {
+      position: relative;
+      display: grid;
+      place-items: center;
+      margin: auto;
+    }
+    .sky canvas {
+      width: min(34svh, 70vw, 320px);
+    }
+    #clock {
+      position: absolute;
+      font: 26px Georgia;
+      letter-spacing: 0;
+    }
+    .row output {
+      min-width: 0;
+      font-size: clamp(21px, 6vw, 36px);
+      color: #ffdaa9;
+    }
+    .tiles,
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px auto;
+    }
+    .tiles button,
+    .tiles div {
+      border: 0;
+      border-radius: 18px;
+      background: #141725;
+      color: #cbcbd8;
+      font-size: 13px;
+      padding: 13px 4px;
+    }
+    .tiles b {
+      display: block;
+      font: 22px Georgia;
+      color: #ffdbab;
+      margin-top: 6px;
+    }
+    .story {
+      background: radial-gradient(ellipse at top, #28243c, #131623 70%);
+      border: 1px solid #262937;
+      border-radius: 26px;
+      margin: 14px auto;
+      padding: 18px 10px;
+    }
+    .story output {
+      color: #ffdbab;
+      font-size: clamp(28px, 8vw, 43px);
+      margin: 10px auto;
+    }
+    .story p {
+      margin: 8px auto;
+      font-size: 14px;
+    }
+    .pair {
+      position: relative;
+      gap: 20px;
+    }
+    .pair:after {
+      content: "＝";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #bbb6cc;
+      font-size: 23px;
+    }
+    .orb {
+      height: 120px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      font-size: 20px;
+    }
+    .orb:before {
+      content: "";
+      position: absolute;
+      width: var(--size);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 35% 25%,
+        #fce9d544,
+        transparent 65%
+      );
+      box-shadow:
+        inset 0 -6px 20px #ffc17a66,
+        inset 0 0 2px #ffdeb4,
+        0 0 28px #ffb97924;
+    }
+    .pair > div:first-child .orb:before {
+      filter: hue-rotate(220deg);
+    }
+    .pills {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pills button {
+      font-size: 14px;
+      padding: 8px 13px;
+    }
+    .dots {
+      display: grid;
+      grid-template-columns: repeat(25, 1fr);
+      gap: 4px;
+      max-width: 265px;
+      margin: 18px auto;
+    }
+    .dots span {
+      aspect-ratio: 1;
+      background: #ffce99;
+      border-radius: 50%;
+      opacity: 0.8;
+    }
+    .dots span:nth-child(7n) {
+      background: #aba5fd;
+    }
+    @media (max-width: 360px) {
+      nav {
+        gap: 0;
+      }
+      main {
+        padding-inline: 10px;
+      }
+    }
   </style>
   <header><strong>TIME.</strong><button id="lang"></button></header>
   <main></main>
@@ -171,7 +321,7 @@
         (425000 * 1e9) / 31557600,
         "m³",
       ],
-      ["あなたの心拍", "Your heartbeat", 70 / 60, ""],
+      ["心拍の目安", "Estimated heartbeats", 70 / 60, ""],
       [
         "月が地球のまわりを進んだ距離",
         "The Moon’s journey around Earth",
@@ -180,6 +330,7 @@
       ],
     ];
     function render() {
+      window.scrollTo(0, 0);
       document.documentElement.lang = ja ? "ja" : "en";
       $("#lang").textContent = t("English", "日本語");
       $("nav").innerHTML = t(
@@ -220,13 +371,33 @@
     };
     function now() {
       return (
-        '<small id="clock"></small><canvas width=720 height=720></canvas><div class=row><button aria-label="Previous" onclick="m=(m+5)%6;render()">←</button><output></output><button aria-label="Next" onclick="m=(m+1)%6;render()">→</button></div><h2>' +
+        "<h1>" +
+        t("ここを開いてから、世界では", "Since you arrived") +
+        '</h1><div class=sky><canvas width=720 height=720></canvas><small id="clock"></small></div><div class=row><button aria-label="Previous" onclick="m=(m+5)%6;render()">←</button><output></output><button aria-label="Next" onclick="m=(m+1)%6;render()">→</button></div><h2>' +
         metrics[m][ja ? 0 : 1] +
-        "</h2><p>" +
-        t(
-          "この画面を開いてから、あなたと同じ時間に。",
-          "Since you arrived, in the very same seconds.",
-        ) +
+        "</h2><div class=tiles>" +
+        [1, 4, 0]
+          .filter((i) => i !== m)
+          .slice(0, 2)
+          .map(
+            (i) =>
+              '<button onclick="m=' +
+              i +
+              ';render()">' +
+              [
+                t("地球の移動", "Earth travels"),
+                t("世界の誕生", "Births worldwide"),
+                ,
+                ,
+                t("心拍の目安", "Heartbeats"),
+              ][i] +
+              '<b data-live="' +
+              i +
+              '"></b></button>',
+          )
+          .join("") +
+        "</div><p>" +
+        t("平均値からの推計", "Estimated from averages") +
         "</p><details><summary>" +
         t("推計のもと", "About these estimates") +
         "</summary>" +
@@ -241,10 +412,19 @@
       if (page) return;
       let s = (performance.now() - start) / 1000,
         a = metrics[m];
-      $("#clock").textContent =
-        t("ここで過ごした時間  ", "TIME TOGETHER  ") + fmt(s) + " s";
-      $("output").textContent =
-        fmt(s * a[2], s * a[2] > 1000 ? 0 : 1) + " " + a[3];
+      $("#clock").textContent = fmt(s) + t(" 秒", " s");
+      function count(i) {
+        let x = s * metrics[i][2];
+        return (
+          fmt(x, x > 1000 || i === 1 || i === 4 ? 0 : 1) +
+          " " +
+          (metrics[i][3] || t(i === 1 ? "人" : "回", ""))
+        );
+      }
+      $("output").textContent = count(m);
+      document
+        .querySelectorAll("[data-live]")
+        .forEach((el) => (el.textContent = count(+el.dataset.live)));
     }
     setInterval(tick, 100);
     function orbit() {
@@ -308,11 +488,108 @@
         "</select>"
       );
     }
-    function compare() {
+
+    function pills(names, active, action) {
       return (
-        "<small>01 / 02</small><h1>" +
-        t("同じ時間、違う大きさ", "One moment, two scales") +
-        "</h1>" +
+        "<div class=pills>" +
+        names
+          .map(
+            (label, i) =>
+              '<button class="' +
+              (active === i ? "on" : "") +
+              '" onclick="' +
+              action +
+              "(" +
+              i +
+              ')">' +
+              label +
+              "</button>",
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    let example = 0;
+    function choose(i) {
+      example = i;
+      render();
+    }
+    function compare() {
+      const [title, left, right, duration, equiv, ratio, caption] = [
+        [
+          t("旅行まで、同じ10分でも", "Ten minutes, two departure dates"),
+          t("あと70日", "70 days left"),
+          t("あと365日", "365 days left"),
+          t("10分", "10 min"),
+          t("約52分", "≈52 min"),
+          365 / 70,
+          t(
+            "出発までの時間に占める割合は同じ。",
+            "Same share of the time until departure.",
+          ),
+        ],
+        [
+          t("5歳と20歳の1日", "A day at age 5 or 20"),
+          t("5歳", "Age 5"),
+          t("20歳", "Age 20"),
+          t("1日", "1 day"),
+          t("4日", "4 days"),
+          4,
+          t(
+            "生まれてからの時間に占める割合は同じ。",
+            "Same share of life lived so far.",
+          ),
+        ],
+        [
+          t("休日の自由な1時間", "An hour to yourself"),
+          t("自由時間が2時間", "2 hours free"),
+          t("自由時間が6時間", "6 hours free"),
+          t("1時間", "1 hour"),
+          t("3時間", "3 hours"),
+          3,
+          t("どちらも自由時間の半分。", "Half your free time in either case."),
+        ],
+      ][example];
+      return (
+        "<h1>" +
+        title +
+        "</h1><div class=story><div class=pair>" +
+        [left, right]
+          .map(
+            (x, i) =>
+              "<div>" +
+              x +
+              '<div class=orb style="--size:' +
+              (i ? 114 : 114 / Math.sqrt(ratio)) +
+              'px">' +
+              [duration, equiv][i] +
+              "</div></div>",
+          )
+          .join("") +
+        "</div><p>" +
+        caption +
+        "</p><output>" +
+        (example ? "" : t("約", "≈ ")) +
+        Number(ratio.toFixed(1)) +
+        t("倍", "×") +
+        "</output>" +
+        t(
+          "同じ" +
+            duration +
+            "が占める割合は、<br>" +
+            left +
+            "のほうが大きい。",
+          "The same " + duration + " takes a larger share in the first case.",
+        ) +
+        "</div>" +
+        pills(
+          t(["旅行", "年齢", "休日"], ["Trip", "Age", "Day off"]),
+          example,
+          "choose",
+        ) +
+        "<details><summary>" +
+        t("自分の時間で比べる", "Compare your own times") +
+        "</summary>" +
         units() +
         '<select id="mode">' +
         t(
@@ -321,49 +598,74 @@
         )
           .map((x, i) => "<option value=" + i + ">" + x + "</option>")
           .join("") +
-        '</select><section id="fields"></section><div id="result"></div>'
+        '</select><section id="fields"></section><div id="result"></div></details>'
       );
+    }
+    function duration(min) {
+      let h = Math.floor(min / 60),
+        r = Math.floor(min % 60);
+      return (h ? h + t("時間", "h ") : "") + (r || !h ? r + t("分", "m") : "");
+    }
+    function habit(i) {
+      S.minutes = [5, 10, 30][i];
+      render();
     }
     function daily() {
       return (
         "<h1>" +
-        t("毎日の、小さな楽しみ", "A little joy, every day") +
-        "</h1><section><label>" +
-        t("好きなひととき", "A moment you love") +
-        '<input id="joy" placeholder="' +
-        t("窓辺でお茶を飲む", "Tea by the window") +
-        '"></label><label>' +
-        t("毎日何分？", "Minutes each day") +
-        '<input type=number min=1 max=1440 value=10 id="minutes"></label></section><div id=result></div>'
+        t("毎日の小さな楽しみ", "Little moments every day") +
+        "</h1><div id=result></div>" +
+        pills(
+          [5, 10, 30].map((x) => duration(x)),
+          [5, 10, 30].indexOf(+(S.minutes || 10)),
+          "habit",
+        ) +
+        "<details><summary>" +
+        t("好きな過ごし方を入力", "Personalize") +
+        "</summary><section><label>" +
+        t("好きなこと", "Activity") +
+        "<input id=joy></label><label>" +
+        t("1日何分？", "Minutes per day") +
+        "<input type=number min=1 max=1440 value=10 id=minutes></label></section></details>"
       );
     }
-    function bar(name, v, f) {
+    function usageRow(name, value) {
       return (
-        "<div class=row><b>" +
+        '<div class=row style="padding:10px 0;border-bottom:1px solid #292c38"><b>' +
         name +
-        "</b><span>" +
-        v +
-        '</span></div><i style="width:' +
-        100 * f +
-        '%"></i>'
+        '</b><span style="flex-shrink:0">' +
+        value +
+        "</span></div>"
       );
     }
     function update() {
       let out = $("#result");
       if (page === 2) {
         let n = +$("#minutes").value;
+        if (!Number.isInteger(n) || n < 1 || n > 1440) {
+          out.textContent = t(
+            "1〜1440分で入力してください",
+            "Enter 1–1440 whole minutes",
+          );
+          return;
+        }
         out.innerHTML =
-          n > 0 && n <= 1440
-            ? "<h2></h2><output>" +
-              fmt((n * 365) / 60) +
-              " h</output><p>" +
-              t(
-                "365日で、こんなにたくさんの時間に。",
-                "Over 365 days, those moments add up.",
-              ) +
-              "</p>"
-            : "";
-        if (out.firstChild) out.firstChild.textContent = $("#joy").value;
+          "<div class=story><b id=activity></b><div class=dots aria-hidden=true>" +
+          "<span></span>".repeat(365) +
+          "</div><p>" +
+          t("ひと粒が1日。365日で", "One dot per day. In a year") +
+          "</p><output>" +
+          duration(365 * n) +
+          "</output><p>" +
+          t("1週間なら ", "In a week · ") +
+          duration(n * 7) +
+          "</p></div>";
+        $("#activity").textContent =
+          ($("#joy").value || t("お茶の時間", "Tea break")) +
+          " · " +
+          t("毎日", "") +
+          duration(n) +
+          t("", " daily");
         return;
       }
       let mode = +$("#mode").value,
@@ -374,7 +676,7 @@
           .map(
             (x) =>
               "<label>" +
-              x +
+              (x === "A" ? t("ひとつめ", "First") : t("ふたつめ", "Second")) +
               '<input id="' +
               x +
               mode +
@@ -403,25 +705,37 @@
       }
       let lo = Math.min(...vals),
         hi = Math.max(...vals);
+      let labels = Array.from(
+        box.querySelectorAll("input"),
+        (e) =>
+          e.value +
+          [
+            t("日", " days"),
+            t("歳", " years"),
+            t("からの距離", " (from today)"),
+          ][mode],
+      );
       out.innerHTML =
         "<output>" +
         fmt(hi / lo, 2) +
         "×</output><p>" +
-        t(
-          "短い期間での割合は、長い期間の何倍？",
-          "How much larger is the share in the shorter period?",
-        ) +
-        "</p><section>" +
+        $("#unit").selectedOptions[0].textContent +
+        t("が占める割合", " as a share") +
+        "</p>" +
         vals
-          .map((x, i) =>
-            bar(
-              "AB"[i],
-              Number(((100 * $("#unit").value) / x).toPrecision(4)) + "%",
-              lo / x,
-            ),
+          .map(
+            (x, i) =>
+              labels[i] +
+              " · " +
+              Number(((100 * $("#unit").value) / x).toPrecision(4)) +
+              "%",
           )
-          .join("") +
-        "</section>";
+          .join("<br>");
+    }
+    let sample = 1;
+    function changePhone(i) {
+      sample = i;
+      render();
     }
     let span = 1;
     function phone() {
@@ -429,6 +743,26 @@
       if (!window.Device)
         return (
           title +
+          "<div class=story><small>" +
+          t("利用例・実測ではありません", "Example · not your data") +
+          "</small><h2>" +
+          t("毎日", "If you spend ") +
+          (sample + 1) +
+          t("時間スマホを使うと", "h daily on your phone") +
+          "</h2>" +
+          t("1週間で", "In one week") +
+          "<output>" +
+          duration(420 * (sample + 1)) +
+          "</output><p>" +
+          t("2時間の映画なら ", "Two-hour films · ") +
+          fmt(3.5 * (sample + 1)) +
+          t("本分", "") +
+          "</p></div>" +
+          pills(
+            [1, 2, 3, 4].map((n) => duration(n * 60)),
+            sample,
+            "changePhone",
+          ) +
           "<p>" +
           t(
             "端末の利用履歴は Android 版で確認できます。ブラウザからは読み取れません。",
@@ -490,8 +824,8 @@
         "<section>" +
         t("画面点灯時間", "Screen interactive") +
         "<output>" +
-        fmt(total / 3600000, 2) +
-        " h</output>" +
+        duration(total / 60000) +
+        "</output>" +
         t("点灯", "Wakes") +
         " " +
         wakes +
@@ -507,19 +841,14 @@
         "</p>" +
         list
           .map(([name, [ms, n]]) =>
-            bar(
+            usageRow(
               name.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
-              fmt(ms / 60000) + " min · " + n + "×",
-              ms / Math.max(1, list[0][1][0]),
+              duration(ms / 60000) + " · " + n + t("回", "×"),
             ),
           )
           .join("") +
         "</section><section>" +
-        days
-          .map((k) =>
-            bar(k, fmt(data[k].ms / 3600000, 2) + " h", data[k].ms / 86400000),
-          )
-          .join("") +
+        days.map((k) => usageRow(k, duration(data[k].ms / 60000))).join("") +
         "</section><p>" +
         t(
           "OSに残るイベントからの概算。点灯は持ち上げとは異なります。",

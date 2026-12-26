@@ -13,16 +13,23 @@ with sync_playwright() as p:
         page.get_by_role('button',name=label,exact=True).click()
     click('Next')
     click('対比')
-    assert page.inner_text('output') == '5.21×'
+    assert '約52分' in page.inner_text('main')
+    click('年齢')
+    assert '4日' in page.inner_text('main')
+    click('休日')
+    assert '3時間' in page.inner_text('main')
+    page.click('summary')
     page.select_option('#mode','1')
-    assert page.inner_text('output') == '4.00×'
+    assert page.inner_text('#result output') == '4.00×'
     click('日々')
-    assert '60.8' in page.inner_text('output')
+    assert '60時間50分' in page.inner_text('output')
+    click('30分')
+    assert '182時間30分' in page.inner_text('output')
     click('English')
     click('Phone')
     assert 'Android' in page.inner_text('main')
     page.evaluate("""window.Device={history:()=>JSON.stringify({[new Date().toLocaleDateString('sv-SE')]:{ms:3600000,w:2,o:1,apps:{example:[60000,2]}}})}""")
     click('Phone')
-    assert '1.00 h' in page.inner_text('output')
+    assert '1h' in page.inner_text('output')
     assert not errors, errors
     browser.close()
